@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Product - Price Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="form-header">
+            <h1>Add New Product</h1>
+            <p class="subtitle">Enter your product details to start tracking competitor prices</p>
+        </div>
+
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="name" class="form-label">Product Name</label>
+                <input 
+                    type="text" 
+                    id="name" 
+                    name="name" 
+                    class="form-input" 
+                    placeholder="e.g., Wireless Headphones Pro"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sku" class="form-label">SKU (Stock Keeping Unit)</label>
+                <input 
+                    type="text" 
+                    id="sku" 
+                    name="sku" 
+                    class="form-input" 
+                    placeholder="e.g., WHP-2025-001"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="your_price" class="form-label">Your Selling Price</label>
+                <div class="input-with-icon">
+                    <span class="currency-symbol">₹</span>
+                    <input 
+                        type="number" 
+                        id="your_price" 
+                        name="your_price" 
+                        class="form-input" 
+                        placeholder="0.00"
+                        step="0.01"
+                        min="0"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create Product</button>
+                <a href="{% url 'product_list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
