@@ -1,16 +1,26 @@
 {% extends 'base.html' %}
 
-{% block title %}Products - Price Tracker{% endblock %}
+{% block title %}Dashboard - Price Tracker{% endblock %}
 
 {% block content %}
 <div class="container">
     <div class="page-header">
         <div>
-            <h1>Your Products</h1>
-            <p class="subtitle">Monitor and manage your product prices</p>
+            <h1>Welcome, {{ request.user.first_name|default:request.user.username }}! 👋</h1>
+            <p class="subtitle">Monitor and manage your competitor prices in real-time</p>
         </div>
         <a href="{% url 'add_product' %}" class="btn btn-primary">+ Add New Product</a>
     </div>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 
     {% if products %}
         <div class="products-grid">
@@ -18,23 +28,31 @@
                 <div class="product-card">
                     <div class="card-header">
                         <h3 class="product-name">{{ product.name }}</h3>
-                        <span class="sku-badge">{{ product.sku }}</span>
                     </div>
                     
                     <div class="card-body">
-                        <div class="price-section">
-                            <span class="price-label">Your Price</span>
-                            <span class="price-value">₹{{ product.your_price }}</span>
-                        </div>
+                        {% if product.platform_links.count > 0 %}
+                            {% with min_price=product.platform_links.all|dictsort:"last_price"|first %}
+                                <div class="price-section">
+                                    <span class="price-label">Lowest Price</span>
+                                    <span class="price-value">₹{{ min_price.last_price|default:"—" }}</span>
+                                </div>
+                            {% endwith %}
+                        {% else %}
+                            <div class="price-section">
+                                <span class="price-label">Platforms Tracked</span>
+                                <span class="price-value">0</span>
+                            </div>
+                        {% endif %}
                         
                         <div class="competitors-count">
-                            <span class="count-label">Competitors Tracked</span>
-                            <span class="count-value">{{ product.competitors.count }}</span>
+                            <span class="count-label">Platforms</span>
+                            <span class="count-value">{{ product.platform_links.count }}</span>
                         </div>
                     </div>
                     
                     <div class="card-footer">
-                        <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary">View Details</a>
+                        <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary">View Comparison</a>
                     </div>
                 </div>
             {% endfor %}
@@ -43,7 +61,7 @@
         <div class="empty-state">
             <div class="empty-icon">📦</div>
             <h2>No Products Yet</h2>
-            <p>Start tracking competitor prices by adding your first product.</p>
+            <p>Start tracking prices by adding your first product link.</p>
             <a href="{% url 'add_product' %}" class="btn btn-primary">Add Your First Product</a>
         </div>
     {% endif %}

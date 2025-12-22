@@ -16,11 +16,44 @@
                 Price Tracker
             </a>
             <div class="navbar-menu">
-                <a href="{% url 'product_list' %}" class="nav-link">Products</a>
-                <a href="{% url 'add_product' %}" class="nav-link nav-link-primary">+ Add Product</a>
+                <a href="{% url 'product_list' %}" class="nav-link">
+                    <span class="nav-icon">📦</span>
+                    Products
+                </a>
+                <a href="{% url 'add_product' %}" class="nav-link nav-link-primary">
+                    <span class="nav-icon">➕</span>
+                    Add Product
+                </a>
+            </div>
+            <div class="navbar-user">
+                <div class="user-menu">
+                    <button class="user-button" onclick="toggleUserMenu()">
+                        <span class="user-avatar">{{ request.user.username|first|upper }}</span>
+                        <span class="user-name">{{ request.user.first_name|default:request.user.username }}</span>
+                        <span class="dropdown-icon">▼</span>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="{% url 'profile' %}" class="dropdown-item">👤 Profile</a>
+                        <hr class="dropdown-divider">
+                        <a href="{% url 'logout' %}" class="dropdown-item logout">🚪 Logout</a>
+                    </div>
+                </div>
             </div>
         </div>
     </nav>
+
+    <script>
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.closest('.user-menu')) {
+                document.getElementById('userDropdown').style.display = 'none';
+            }
+        }
+    </script>
 
     <main class="main-content">
         {% block content %}{% endblock %}

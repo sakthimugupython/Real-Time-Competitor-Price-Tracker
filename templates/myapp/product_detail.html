@@ -8,7 +8,6 @@
         <div>
             <a href="{% url 'product_list' %}" class="back-link">← Back to Products</a>
             <h1>{{ product.name }}</h1>
-            <p class="sku-info">SKU: <strong>{{ product.sku }}</strong></p>
         </div>
         <div class="header-actions">
             <form method="post" action="{% url 'fetch_prices' product.id %}" style="display: inline;">
@@ -19,79 +18,97 @@
     </div>
 
     <div class="detail-grid">
+        {% if min_price %}
+            <div class="price-card">
+                <h3>Lowest Price</h3>
+                <div class="price-display">₹{{ min_price }}</div>
+            </div>
+        {% endif %}
+        {% if max_price %}
+            <div class="price-card">
+                <h3>Highest Price</h3>
+                <div class="price-display">₹{{ max_price }}</div>
+            </div>
+        {% endif %}
         <div class="price-card">
-            <h3>Your Price</h3>
-            <div class="price-display">₹{{ product.your_price }}</div>
-        </div>
-        <div class="price-card">
-            <h3>Competitors Tracked</h3>
-            <div class="price-display">{{ product.competitors.count }}</div>
+            <h3>Platforms Tracked</h3>
+            <div class="price-display">{{ platform_links.count }}</div>
         </div>
     </div>
 
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <div class="section">
         <div class="section-header">
-            <h2>Competitor Comparison</h2>
-            <a href="{% url 'add_competitor' product.id %}" class="btn btn-secondary">+ Add Competitor</a>
+            <h2>Price Comparison Across Platforms</h2>
+            <a href="{% url 'add_competitor' product.id %}" class="btn btn-secondary">+ Add Platform</a>
         </div>
 
-        {% if competitors %}
+        {% if platform_links %}
             <div class="table-wrapper">
                 <table class="comparison-table">
                     <thead>
                         <tr>
-                            <th>Competitor</th>
-                            <th>Product URL</th>
-                            <th>Last Price</th>
-                            <th>Your Price</th>
-                            <th>Difference</th>
+                            <th>Platform</th>
+                            <th>Product Link</th>
+                            <th>Price</th>
+                            <th>Difference from Lowest</th>
                             <th>Last Checked</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for competitor in competitors %}
-                            <tr class="{% if competitor.last_price < product.your_price %}row-lower{% elif competitor.last_price > product.your_price %}row-higher{% else %}row-equal{% endif %}">
-                                <td class="competitor-name">{{ competitor.name }}</td>
+                        {% for link in platform_links %}
+                            <tr class="{% if link.is_cheapest %}row-cheapest{% elif link.is_expensive %}row-expensive{% else %}row-normal{% endif %}">
+                                <td class="competitor-name">
+                                    <span class="platform-badge-small">{{ link.get_platform_display }}</span>
+                                    {{ link.platform_name }}
+                                </td>
                                 <td>
-                                    <a href="{{ competitor.product_url }}" target="_blank" class="url-link">
+                                    <a href="{{ link.product_url }}" target="_blank" class="url-link">
                                         View Product →
                                     </a>
                                 </td>
                                 <td class="price-cell">
-                                    {% if competitor.last_price %}
-                                        ₹{{ competitor.last_price }}
+                                    {% if link.last_price %}
+                                        ₹{{ link.last_price }}
+                                        {% if link.is_cheapest %}
+                                            <span class="badge-cheapest">✓ Cheapest</span>
+                                        {% elif link.is_expensive %}
+                                            <span class="badge-expensive">⚠ Highest</span>
+                                        {% endif %}
                                     {% else %}
-                                        <span class="no-data">Not fetched</span>
+                                        <span class="no-data">Not fetched - Click Edit to add manually</span>
                                     {% endif %}
                                 </td>
-                                <td class="price-cell">₹{{ product.your_price }}</td>
                                 <td class="difference-cell">
-                                    {% if competitor.last_price %}
-                                        {% if competitor.last_price < product.your_price %}
-                                            <span class="diff-lower">
-                                                -₹{{ competitor.price_diff|floatformat:2 }}
-                                            </span>
-                                        {% elif competitor.last_price > product.your_price %}
-                                            <span class="diff-higher">
-                                                +₹{{ competitor.price_diff|floatformat:2 }}
-                                            </span>
-                                        {% else %}
+                                    {% if link.price_diff %}
+                                        {% if link.price_diff == 0 %}
                                             <span class="diff-equal">Same</span>
+                                        {% else %}
+                                            <span class="diff-higher">+₹{{ link.price_diff|floatformat:2 }}</span>
                                         {% endif %}
                                     {% else %}
                                         <span class="no-data">—</span>
                                     {% endif %}
                                 </td>
                                 <td class="last-checked">
-                                    {% if competitor.last_checked %}
-                                        {{ competitor.last_checked|date:"M d, H:i" }}
+                                    {% if link.last_checked %}
+                                        {{ link.last_checked|date:"M d, H:i" }}
                                     {% else %}
                                         <span class="no-data">Never</span>
                                     {% endif %}
                                 </td>
                                 <td class="action-cell">
-                                    <button class="btn-edit-price" onclick="openPriceModal({{ competitor.id }}, '{{ competitor.name }}', {{ competitor.last_price|default:'null' }})">
+                                    <button class="btn-edit-price" onclick="openPriceModal({{ link.id }}, '{{ link.platform_name }}', {{ link.last_price|default:'null' }})">
                                         ✏️ Edit
                                     </button>
                                 </td>
@@ -102,13 +119,13 @@
             </div>
         {% else %}
             <div class="empty-state-inline">
-                <p>No competitors added yet.</p>
-                <a href="{% url 'add_competitor' product.id %}" class="btn btn-primary">Add Your First Competitor</a>
+                <p>No platforms added yet.</p>
+                <a href="{% url 'add_competitor' product.id %}" class="btn btn-primary">Add Your First Platform</a>
             </div>
         {% endif %}
     </div>
 
-    {% if price_history %}
+    {% if platform_links %}
         <div class="section">
             <h2>Price History</h2>
             <div class="chart-container">
@@ -122,8 +139,8 @@
 <div id="priceModal" class="modal">
     <div class="modal-content">
         <span class="modal-close" onclick="closePriceModal()">&times;</span>
-        <h2>Update Competitor Price</h2>
-        <p id="competitorName"></p>
+        <h2>Update Platform Price</h2>
+        <p id="platformName"></p>
         <form id="priceForm" method="post">
             {% csrf_token %}
             <div class="form-group">
@@ -138,79 +155,92 @@
     </div>
 </div>
 
-{% if price_history %}
+{% if platform_links %}
 <script>
     fetch("{% url 'price_history_data' product.id %}")
         .then(response => response.json())
         .then(data => {
             const ctx = document.getElementById('priceChart').getContext('2d');
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Your Price',
-                        data: data.prices,
-                        borderColor: '#457B9D',
-                        backgroundColor: 'rgba(69, 123, 157, 0.1)',
+            const datasets = [];
+            const colors = ['#457B9D', '#E9C46A', '#28a745', '#dc3545', '#ff9800', '#9c27b0', '#00bcd4'];
+            
+            let colorIndex = 0;
+            for (const [platform, priceData] of Object.entries(data)) {
+                if (priceData.prices.length > 0) {
+                    datasets.push({
+                        label: platform,
+                        data: priceData.prices,
+                        borderColor: colors[colorIndex % colors.length],
+                        backgroundColor: colors[colorIndex % colors.length] + '20',
                         borderWidth: 2,
-                        fill: true,
+                        fill: false,
                         tension: 0.4,
-                        pointBackgroundColor: '#E9C46A',
-                        pointBorderColor: '#457B9D',
-                        pointRadius: 5,
-                        pointHoverRadius: 7,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            labels: {
-                                font: { size: 14, family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" },
-                                color: '#1D3557',
-                                padding: 20,
-                            }
-                        }
+                        pointBackgroundColor: colors[colorIndex % colors.length],
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                    });
+                    colorIndex++;
+                }
+            }
+            
+            if (datasets.length > 0) {
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: datasets[0].data.length > 0 ? Object.values(data)[0].labels : [],
+                        datasets: datasets
                     },
-                    scales: {
-                        y: {
-                            beginAtZero: false,
-                            ticks: {
-                                callback: function(value) {
-                                    return '₹' + value.toFixed(2);
-                                },
-                                color: '#1D3557',
-                                font: { size: 12 }
-                            },
-                            grid: {
-                                color: 'rgba(29, 53, 87, 0.1)',
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: {
+                                    font: { size: 14, family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" },
+                                    color: '#1D3557',
+                                    padding: 20,
+                                }
                             }
                         },
-                        x: {
-                            ticks: {
-                                color: '#1D3557',
-                                font: { size: 12 }
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '₹' + value.toFixed(2);
+                                    },
+                                    color: '#1D3557',
+                                    font: { size: 12 }
+                                },
+                                grid: {
+                                    color: 'rgba(29, 53, 87, 0.1)',
+                                }
                             },
-                            grid: {
-                                display: false,
+                            x: {
+                                ticks: {
+                                    color: '#1D3557',
+                                    font: { size: 12 }
+                                },
+                                grid: {
+                                    display: false,
+                                }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
         });
 </script>
 {% endif %}
 
 <script>
-    let currentCompetitorId = null;
+    let currentLinkId = null;
 
-    function openPriceModal(competitorId, competitorName, currentPrice) {
-        currentCompetitorId = competitorId;
-        document.getElementById('competitorName').textContent = 'Update price for: ' + competitorName;
+    function openPriceModal(linkId, platformName, currentPrice) {
+        currentLinkId = linkId;
+        document.getElementById('platformName').textContent = 'Update price for: ' + platformName;
         if (currentPrice) {
             document.getElementById('priceInput').value = currentPrice;
         }
@@ -219,7 +249,7 @@
 
     function closePriceModal() {
         document.getElementById('priceModal').style.display = 'none';
-        currentCompetitorId = null;
+        currentLinkId = null;
     }
 
     document.getElementById('priceForm').addEventListener('submit', function(e) {
@@ -227,7 +257,7 @@
         const price = document.getElementById('priceInput').value;
         const form = document.createElement('form');
         form.method = 'POST';
-        form.action = '/competitor/' + currentCompetitorId + '/update-price/';
+        form.action = '/platform/' + currentLinkId + '/update-price/';
         
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         form.innerHTML = '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrfToken + '">' +

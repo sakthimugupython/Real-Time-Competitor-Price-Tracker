@@ -1,3 +1,8 @@
-Django==6.0
-requests==2.31.0
-beautifulsoup4==4.12.2
+Django
+requests
+beautifulsoup4
+selenium
+webdriver-manager
+whitenoise
+gunicorn
+psycopg2-binary
